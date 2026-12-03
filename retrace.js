@@ -56,7 +56,8 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
   const gstep = [10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => (vtop - vbot) / s <= 6) || 1000;
   let g = "";
   for (let p = Math.ceil(vbot / gstep) * gstep; p < vtop; p += gstep) {
-    if (Math.abs(Y(lo) - Y(p)) < 16 || Math.abs(Y(p) - Y(hi)) < 16) continue;   // 離高低點標籤太近就略過，避免文字重疊
+    if (Math.abs(Y(lo) - Y(p)) < 16 || Math.abs(Y(p) - Y(hi)) < 16) continue;
+    if (dropL.some(d => Math.abs(Y(d.v) - Y(p)) < 12)) continue;   // 讓位給左側的下跌幅度價格標籤   // 離高低點標籤太近就略過，避免文字重疊
     g += `<line x1="${L}" x2="${W - R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#EEEDE8" stroke-width="1"/><text x="${L - 6}" y="${Y(p) + 3.5}" font-size="10.5" fill="#9AA0A6" text-anchor="end">${p}</text>`;
   }
   // 0% / 100% 邊界與座標軸
@@ -68,12 +69,12 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
     <text x="${W - R + 6}" y="${Y(hi) + 3.5}" font-size="10.5" fill="#22262B" font-weight="600">100%　${fmt(hi, dec)}</text>
     <text x="${W - R + 6}" y="${Y(lo) + 3.5}" font-size="10.5" fill="#22262B" font-weight="600">0%　${fmt(lo, dec)}</text>`;
   fixed.forEach(l => {
-    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#6B7178" stroke-width="1.2" stroke-dasharray="6 4"/>
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#6B7178" stroke-width="1.2" stroke-dasharray="6 4"${dropOn ? ' opacity=".3"' : ""}/>
       <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#4B5158">${l.name}　${fmt(l.v, dec)}</text>`;
   });
   dropL.forEach(l => {
     g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" class="dropl" stroke="#F2A0A0" stroke-width="1.4" stroke-dasharray="6 4"/>
-      <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#C0504D">${fmt(l.v, dec)}</text>`;
+      <text x="${L - 6}" y="${Y(l.v) + 3.5}" font-size="10.5" font-weight="600" fill="#C0504D" text-anchor="end" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(l.v, dec)}</text>`;
   });
   // VPVR（成交量分布）：從左軸向右長的橫條；由「VPVR 範圍」開關選 10/6 起（15 分 K）或 2026 整年（日線）或關。
   // 滑鼠移到橫條上，左軸顯示該格股價、右側顯示回補水位（虛線）。資料見 pipeline/retrace.py、amd.py 的 vpvr / vpvr_daily
