@@ -254,13 +254,14 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
       <text x="${W - R + 6}" y="${y + 3.5}" font-size="11.5" font-weight="700" fill="${ACC}" style="paint-order:stroke;stroke:#fff;stroke-width:3px">回補 ${fmt(pc(v), 1)}%</text>
       <text x="${L + vpW(b) + 6}" y="${y - 4}" font-size="11" fill="#4B5158" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(b[2], 1)} 百萬股</text>`;
   };
-  // 下跌幅度虛線：滑鼠距離 5px 內就加粗（透明遮罩蓋在上面，CSS :hover 吃不到，改用座標判斷）
-  const dropEls = [...svg.querySelectorAll(".dropl")];
-  const dropHov = e => { if (!dropEls.length) return; const y = e.clientY - svg.getBoundingClientRect().top;
-    dropEls.forEach(ln => ln.setAttribute("stroke-width", Math.abs(y - +ln.getAttribute("y1")) <= 6 ? 5.5 : 3)); };
-  svg.addEventListener("pointerleave", () => dropEls.forEach(ln => ln.setAttribute("stroke-width", 3)));
+  // 防禦／進攻虛線：滑鼠距離 6px 內，顯示該價位與回補水位（效果同 VPVR 柱，不加粗）
+  const dropHit = e => { if (!dropL.length) return null; const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (x < L || x > W - R) return null; return dropL.find(l => Math.abs(y - Y(l.v)) <= 6) || null; };
+  const showDrop = l => { const y = Y(l.v);
+    hov.innerHTML = `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${ACC}" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="${L - 6}" y="${y + 3.5}" font-size="11.5" font-weight="700" fill="${ACC}" text-anchor="end" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(l.v, dec)}</text>
+      <text x="${W - R + 6}" y="${y + 3.5}" font-size="11.5" font-weight="700" fill="${ACC}" style="paint-order:stroke;stroke:#fff;stroke-width:3px">回補 ${fmt(pc(l.v), 1)}%</text>`; };
   svg.addEventListener("pointermove", e => {
-    dropHov(e);
     if (ms.mode) {   // 測量模式：吸附到最近一天的收盤，選好起點後即時預覽
       svg.style.cursor = "crosshair";
       const i = snapI(e);
@@ -268,7 +269,8 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
         : `<circle cx="${X(i)}" cy="${Y(pts[i][1])}" r="6" fill="none" stroke="${ACC}" stroke-width="2"/><text x="${X(i)}" y="${Y(pts[i][1]) - 11}" font-size="11.5" font-weight="600" fill="${ACC}" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${short(pts[i][0])} ${fmt(pts[i][1], dec)}</text>`;
       return;
     }
-    const i = near(e), vb_ = i < 0 ? vpHit(e) : null;
+    const i = near(e), dh_ = i < 0 ? dropHit(e) : null, vb_ = i < 0 && !dh_ ? vpHit(e) : null;
+    if (dh_) { svg.style.cursor = "default"; showDrop(dh_); return; }
     if (vb_) { svg.style.cursor = "default"; showVp(vb_); return; }
     { const yy = e.clientY - svg.getBoundingClientRect().top; svg.style.cursor = i >= 0 || bands.some(b => yy >= b[0] && yy <= b[1]) ? "pointer" : "default"; }
     if (i >= 0) show(i); else hov.innerHTML = "";
@@ -289,7 +291,7 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
     const y = e.clientY - svg.getBoundingClientRect().top, b = bands.find(b => y >= b[0] && y <= b[1]);
     if (b) { st[b[2]] = !st[b[2]]; drawRetrace(el, data, leg); }
   });
-  svg.addEventListener("pointerdown", e => { const i = near(e), b_ = i < 0 ? vpHit(e) : null; if (i >= 0) show(i); else if (b_) showVp(b_); else hov.innerHTML = ""; });   // 觸控螢幕：點一下顯示
+  svg.addEventListener("pointerdown", e => { const i = near(e), d_ = i < 0 ? dropHit(e) : null, b_ = i < 0 && !d_ ? vpHit(e) : null; if (i >= 0) show(i); else if (d_) showDrop(d_); else if (b_) showVp(b_); else hov.innerHTML = ""; });   // 觸控螢幕：點一下顯示
   svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hov.innerHTML = ""; });
   leg.innerHTML = `<span><i style="background:var(--chart)"></i>每日收盤</span>${mas.map(m => { const last = [...m.pts].reverse().find(v => v != null); return `<span><i style="background:${m.c}"></i>${m.label}${m.n}（${m.n} 日均線）${last != null ? "最新 " + fmt(last, dec) : ""}</span>`; }).join("")}<span><i style="background:#6B7178;height:0;border-top:2px dashed #6B7178"></i>固定回補位（38.2% / 50% / 61.8%）</span><span><i style="background:${ACC};height:0;border-top:2px dashed ${ACC}"></i>滑鼠所在點的回補位</span>${dropOn ? '<span><i style="height:0;border-top:2px dashed ${dropL[0].c || "#F2A0A0"};background:none"></i>${DD.dropLabel || "下跌幅度參考線"}（' + dropL.map(d => d.name + ' ' + fmt(d.v, dec)).join(' / ') + '）</span>' : ""}${vp ? `<span><i style="background:var(--chart);opacity:.4"></i>VPVR 成交量分布：${vm_ === "year" ? sw.vpYear.start.slice(0, 4) + " 整年（日線，只畫目前圖軸範圍內的量）" : `${+sw.high.date.slice(5, 7)}/${+sw.high.date.slice(8)} 起（15 分 K）`}；滑鼠移到柱上顯示股價與回補位</span>` : ""}${vols ? "<span>量柱：紅漲綠跌</span>" : ""}${mac ? '<span><i style="background:#F59E0B"></i>MACD 信號線</span><span><i style="background:var(--chart)"></i>MACD 線</span><span>MACD 柱：紅正綠負</span>' : ""}${scen.map(s => `<span><i style="background:${s.color};height:0;border-top:2px dashed ${s.color}"></i>${s.label}</span>`).join("")}${MEAS_ON ? "<span>📏 測量：按上方「測量」，點起點、終點，自動算漲跌幅＝終點 ÷ 起點 − 1（吸附每日收盤，可畫多段）；點選後按 Delete 刪除、畫到一半按 Esc 取消，重新整理全部清除</span>" : ""}`;
 }
