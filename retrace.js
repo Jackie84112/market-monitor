@@ -72,8 +72,8 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
       <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#4B5158">${l.name}　${fmt(l.v, dec)}</text>`;
   });
   dropL.forEach(l => {
-    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#86C99A" stroke-width="1.4" stroke-dasharray="6 4"/>
-      <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#3F8F5B">${l.name}　${fmt(l.v, dec)}</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#F2A0A0" stroke-width="1.4" stroke-dasharray="6 4"/>
+      <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#C0504D">${l.name}　${fmt(l.v, dec)}</text>`;
   });
   // VPVR（成交量分布）：從左軸向右長的橫條；由「VPVR 範圍」開關選 10/6 起（15 分 K）或 2026 整年（日線）或關。
   // 滑鼠移到橫條上，左軸顯示該格股價、右側顯示回補水位（虛線）。資料見 pipeline/retrace.py、amd.py 的 vpvr / vpvr_daily
@@ -284,7 +284,7 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
   });
   svg.addEventListener("pointerdown", e => { const i = near(e), b_ = i < 0 ? vpHit(e) : null; if (i >= 0) show(i); else if (b_) showVp(b_); else hov.innerHTML = ""; });   // 觸控螢幕：點一下顯示
   svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hov.innerHTML = ""; });
-  leg.innerHTML = `<span><i style="background:var(--chart)"></i>每日收盤</span>${mas.map(m => { const last = [...m.pts].reverse().find(v => v != null); return `<span><i style="background:${m.c}"></i>${m.label}${m.n}（${m.n} 日均線）${last != null ? "最新 " + fmt(last, dec) : ""}</span>`; }).join("")}<span><i style="background:#6B7178;height:0;border-top:2px dashed #6B7178"></i>固定回補位（38.2% / 50% / 61.8%）</span><span><i style="background:${ACC};height:0;border-top:2px dashed ${ACC}"></i>滑鼠所在點的回補位</span>${dropOn ? '<span><i style="height:0;border-top:2px dashed #86C99A;background:none"></i>下跌幅度參考線（' + dropL.map(d => d.name + ' ' + fmt(d.v, dec)).join(' / ') + '）</span>' : ""}${vp ? `<span><i style="background:var(--chart);opacity:.4"></i>VPVR 成交量分布：${vm_ === "year" ? sw.vpYear.start.slice(0, 4) + " 整年（日線，只畫目前圖軸範圍內的量）" : `${+sw.high.date.slice(5, 7)}/${+sw.high.date.slice(8)} 起（15 分 K）`}；滑鼠移到柱上顯示股價與回補位</span>` : ""}${vols ? "<span>量柱：紅漲綠跌</span>" : ""}${mac ? '<span><i style="background:#F59E0B"></i>MACD 信號線</span><span><i style="background:var(--chart)"></i>MACD 線</span><span>MACD 柱：紅正綠負</span>' : ""}${scen.map(s => `<span><i style="background:${s.color};height:0;border-top:2px dashed ${s.color}"></i>${s.label}</span>`).join("")}${MEAS_ON ? "<span>📏 測量：按上方「測量」，點起點、終點，自動算漲跌幅＝終點 ÷ 起點 − 1（吸附每日收盤，可畫多段）；點選後按 Delete 刪除、畫到一半按 Esc 取消，重新整理全部清除</span>" : ""}`;
+  leg.innerHTML = `<span><i style="background:var(--chart)"></i>每日收盤</span>${mas.map(m => { const last = [...m.pts].reverse().find(v => v != null); return `<span><i style="background:${m.c}"></i>${m.label}${m.n}（${m.n} 日均線）${last != null ? "最新 " + fmt(last, dec) : ""}</span>`; }).join("")}<span><i style="background:#6B7178;height:0;border-top:2px dashed #6B7178"></i>固定回補位（38.2% / 50% / 61.8%）</span><span><i style="background:${ACC};height:0;border-top:2px dashed ${ACC}"></i>滑鼠所在點的回補位</span>${dropOn ? '<span><i style="height:0;border-top:2px dashed #F2A0A0;background:none"></i>下跌幅度參考線（' + dropL.map(d => d.name + ' ' + fmt(d.v, dec)).join(' / ') + '）</span>' : ""}${vp ? `<span><i style="background:var(--chart);opacity:.4"></i>VPVR 成交量分布：${vm_ === "year" ? sw.vpYear.start.slice(0, 4) + " 整年（日線，只畫目前圖軸範圍內的量）" : `${+sw.high.date.slice(5, 7)}/${+sw.high.date.slice(8)} 起（15 分 K）`}；滑鼠移到柱上顯示股價與回補位</span>` : ""}${vols ? "<span>量柱：紅漲綠跌</span>" : ""}${mac ? '<span><i style="background:#F59E0B"></i>MACD 信號線</span><span><i style="background:var(--chart)"></i>MACD 線</span><span>MACD 柱：紅正綠負</span>' : ""}${scen.map(s => `<span><i style="background:${s.color};height:0;border-top:2px dashed ${s.color}"></i>${s.label}</span>`).join("")}${MEAS_ON ? "<span>📏 測量：按上方「測量」，點起點、終點，自動算漲跌幅＝終點 ÷ 起點 − 1（吸附每日收盤，可畫多段）；點選後按 Delete 刪除、畫到一半按 Esc 取消，重新整理全部清除</span>" : ""}`;
 }
 
 // VPVR 範圍開關（格式同 amd.html）：高點日起（預設 10/6，可傳 from）／2026 整年／關；每張圖各自記住選擇
@@ -298,7 +298,7 @@ function bindVpSeg(redraw) {
   });
 }
 
-// 下跌幅度開關：三條淡綠虛線參考價（資料 DD.drop），預設關，每張圖各自記住
+// 下跌幅度開關：三條淡紅虛線參考價（資料 DD.drop），預設關，每張圖各自記住
 const DROP_SEG = id => `<div class="ctl"><span style="font-size:13px;color:var(--muted)">下跌幅度</span><div class="seg" data-drop="${id}"><button type="button" aria-pressed="false">顯示</button></div></div>`;
 function bindDropSeg(redraw) {
   document.querySelectorAll(".seg[data-drop]").forEach(seg => seg.onclick = e => {
