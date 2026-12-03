@@ -255,7 +255,12 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
       <text x="${L + vpW(b) + 6}" y="${y - 4}" font-size="11" fill="#4B5158" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(b[2], 1)} 百萬股</text>`;
   };
   // 下跌幅度虛線：滑鼠距離 5px 內就加粗（透明遮罩蓋在上面，CSS :hover 吃不到，改用座標判斷）
+  const dropEls = [...svg.querySelectorAll(".dropl")];
+  const dropHov = e => { if (!dropEls.length) return; const y = e.clientY - svg.getBoundingClientRect().top;
+    dropEls.forEach(ln => ln.setAttribute("stroke-width", Math.abs(y - +ln.getAttribute("y1")) <= 6 ? 5.5 : 3)); };
+  svg.addEventListener("pointerleave", () => dropEls.forEach(ln => ln.setAttribute("stroke-width", 3)));
   svg.addEventListener("pointermove", e => {
+    dropHov(e);
     if (ms.mode) {   // 測量模式：吸附到最近一天的收盤，選好起點後即時預覽
       svg.style.cursor = "crosshair";
       const i = snapI(e);
