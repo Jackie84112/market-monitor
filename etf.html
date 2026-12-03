@@ -167,8 +167,9 @@ let DATA = [], SCN = {};
 const SON = {};
 const scenOf = i => { const C = SCN[KEYS[i]]; return C && SON[i] ? C.scenarios.map(s => ({color: s.color, tag: s.tag, text: s.text, label: s.legend, band: s.band,
   pts: [[C.anchorDate, C.anchor], ...s.path.map((v, k) => [C.days[k], v])]})) : []; };
-// 下跌幅度參考線：只有 0050 有（11/24 收盤、92.7、90），開關放在時間範圍右邊
-const DROP = {etf_0050: [{v: 95.7, name: "11/24"}, {v: 92.7, name: "92.7"}, {v: 90, name: "90"}]};
+// 下跌幅度參考線：0050（11/24 收盤、92.7、90）、SOXX（140、137、134），開關放在時間範圍右邊
+const DROP = {etf_0050: [{v: 95.7, name: "11/24"}, {v: 92.7, name: "92.7"}, {v: 90, name: "90"}],
+  etf_soxx: [{v: 140, name: "140"}, {v: 137, name: "137"}, {v: 134, name: "134"}]};
 const dd = i => ({...DATA[i], scen: scenOf(i), drop: DROP[KEYS[i]]});
 const redraw = i => drawRetrace($("rc" + i), dd(i), $("rl" + i));
 function draw() { DATA.forEach((d, i) => redraw(i)); }
