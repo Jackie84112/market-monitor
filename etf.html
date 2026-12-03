@@ -151,7 +151,7 @@
   <div id="cards" style="display:contents"></div>
 </div>
 <div id="tip"></div>
-<script src="retrace.js?v=20261203d"></script>
+<script src="retrace.js?v=20261203e"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d = 2) => v == null ? "—" : Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -163,18 +163,21 @@ const EC = ["#C2410C", "#7C3AED", "#2563EB", "#0891B2"];
 const IDX_EC = {t0050: EC[0], sox: EC[1], ndx: EC[2], spx: EC[3]};
 const dot = c => c ? `<i class="ed" style="background:${c}"></i>` : "";
 let DATA = [], SCN = {};
-// 情境模擬（同 AMD 頁）：data/etf_scenario.json 依資料檔名放各 ETF 的三條示意路徑；有設定的 ETF 才出現開關，預設關
-const SON = {};
-const scenOf = i => { const C = SCN[KEYS[i]]; return C && SON[i] ? C.scenarios.map(s => ({color: s.color, tag: s.tag, text: s.text, label: s.legend, band: s.band,
-  pts: [[C.anchorDate, C.anchor], ...s.path.map((v, k) => [C.days[k], v])]})) : []; };
 // 下跌幅度參考線：0050（11/24 收盤、92.7、90）、SOXX（140、137、134）、SPY（735、731、723），開關放在時間範圍右邊
 const DROP = {etf_0050: [{v: 95.7, name: "11/24"}, {v: 92.7, name: "92.7"}, {v: 90, name: "90"}],
   etf_soxx: [{v: 140, name: "140"}, {v: 137, name: "137"}, {v: 134, name: "134"}],
   etf_spy: [{v: 735, name: "735"}, {v: 731, name: "731"}, {v: 723, name: "723"}]};
-const dd = i => ({...DATA[i], scen: scenOf(i), drop: DROP[KEYS[i]]});
+// 進攻：0050、SOXX、QQQ 在 11/30、11/12、10/30 的收盤價，淡綠色虛線（格式同防禦）；SPY 沒有進攻線
+const OFF = {etf_0050: [{v: 96.9, name: "11/30"}, {v: 100.95, name: "11/12"}, {v: 104.95, name: "10/30"}],
+  etf_soxx: [{v: 137.91, name: "11/30"}, {v: 154.99, name: "11/12"}, {v: 157.17, name: "10/30"}],
+  etf_qqq: [{v: 658.15, name: "11/30"}, {v: 688.17, name: "11/12"}, {v: 690.49, name: "10/30"}]};
+Object.values(OFF).forEach(a => a.forEach(o => { o.c = "#A8DDB9"; o.tc = "#2E8B57"; }));
+const MODE = {};   // 每檔各自記住：def 防禦 / off 進攻 / 無
+const dd = i => { const m = MODE[i]; (drawRetrace.drop = drawRetrace.drop || {})["rc" + i] = !!m;
+  return {...DATA[i], drop: m === "off" ? OFF[KEYS[i]] : DROP[KEYS[i]], dropLabel: m === "off" ? "進攻參考線（收盤價）" : null}; };
 const redraw = i => drawRetrace($("rc" + i), dd(i), $("rl" + i));
 function draw() { DATA.forEach((d, i) => redraw(i)); }
-const SC_SEG = i => { const C = SCN[KEYS[i]]; return C ? `<div class="ctl"><span style="font-size:13px;color:var(--muted)">情境模擬</span><div class="seg" data-sc="${i}"><button type="button" aria-pressed="false">${C.short || "模擬"}（${short(C.anchorDate)} 起）</button></div></div>` : ""; };
+const MODE_SEG = i => `<div class="ctl"><span style="font-size:13px;color:var(--muted)">情境</span><div class="seg" data-mode="${i}">${DROP[KEYS[i]] ? '<button type="button" data-m="def" aria-pressed="false">防禦</button>' : ""}${OFF[KEYS[i]] ? '<button type="button" data-m="off" aria-pressed="false">進攻</button>' : ""}</div></div>`;
 Promise.all([...KEYS.map(k => fetch("data/" + k + ".json", {cache: "no-store"}).then(r => r.json())),
   fetch("data/etf_scenario.json", {cache: "no-store"}).then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(all => {
   const arr = all.slice(0, KEYS.length); SCN = all[KEYS.length] || {};
@@ -186,7 +189,7 @@ Promise.all([...KEYS.map(k => fetch("data/" + k + ".json", {cache: "no-store"}).
     return `<div class="esep"></div><section class="card etf" style="--ec:${EC[i]}"><div class="head ehead"><div class="ecode">${esc(d.code)}</div>
       <div class="etit"><h2>${esc(d.name)}</h2><span>${short(sw.high.date)} 收盤高點至 ${short(sw.low.date)} 收盤低點；以收盤低點為原點，之後每日收盤</span></div>
       <div class="epx"><b>${fmt(lp[1], d.dec ?? 2)}</b><em class="${cc}">${ch == null ? "—" : (ch > 0 ? "+" : "") + fmt(ch, 2) + "%"}</em><small>${short(lp[0])}${d.live ? " 盤中" : " 收盤"}</small></div></div>
-      ${VP_SEG("rc" + i).replace(/<\/div>$/, MA_SEG("rc" + i, d.code) + SC_SEG(i) + MEAS_SEG("rc" + i) + WIN_SEG("rc" + i) + (DROP[KEYS[i]] ? DROP_SEG("rc" + i) : "") + "</div>")}
+      ${VP_SEG("rc" + i).replace(/<\/div>$/, MA_SEG("rc" + i, d.code) + MEAS_SEG("rc" + i) + WIN_SEG("rc" + i) + (DROP[KEYS[i]] || OFF[KEYS[i]] ? MODE_SEG(i) : "") + "</div>")}
       <div id="rc${i}" style="width:100%"></div><div class="legend" id="rl${i}"></div></section>`;
   }).join("");
   const asof = arr.map(d => d.asof).sort().pop();
@@ -196,16 +199,16 @@ Promise.all([...KEYS.map(k => fetch("data/" + k + ".json", {cache: "no-store"}).
   bindVpSeg(id => redraw(+id.slice(2)));
   bindWinSeg(id => redraw(+id.slice(2)));
   bindMaSeg(id => redraw(+id.slice(2)));
-  bindDropSeg(id => redraw(+id.slice(2)));
   // 預設：時間範圍 3 個月、下跌幅度開啟（有設定的 ETF）；再點一次仍可取消
   DATA.forEach((d, i) => { const id = "rc" + i;
     (drawRetrace.win = drawRetrace.win || {})[id] = {mode: "3m"};
     document.querySelectorAll(`.seg[data-win="${id}"] button`).forEach(b => b.classList.toggle("on", b.dataset.w === "3m"));
-    if (DROP[KEYS[i]]) { (drawRetrace.drop = drawRetrace.drop || {})[id] = true;
-      const b = document.querySelector(`.seg[data-drop="${id}"] button`); if (b) { b.classList.add("on"); b.setAttribute("aria-pressed", true); } }
+    if (DROP[KEYS[i]]) { MODE[i] = "def"; const b = document.querySelector(`.seg[data-mode="${i}"] button[data-m="def"]`); b.classList.add("on"); b.setAttribute("aria-pressed", true); }
   });
-  document.querySelectorAll(".seg[data-sc]").forEach(seg => seg.onclick = () => { const i = +seg.dataset.sc, b = seg.querySelector("button");
-    SON[i] = !SON[i]; b.classList.toggle("on", SON[i]); b.setAttribute("aria-pressed", SON[i]); redraw(i); });
+  document.querySelectorAll(".seg[data-mode]").forEach(seg => seg.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    const i = +seg.dataset.mode; MODE[i] = MODE[i] === b.dataset.m ? null : b.dataset.m;   // 再點一次取消
+    seg.querySelectorAll("button").forEach(x => { const on = MODE[i] === x.dataset.m; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+    redraw(i); });
   draw();
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 150); });
 }).catch(e => { $("sub").innerHTML = `<span style="color:#C02323">資料讀取失敗：${e}</span>`; console.error(e); });
