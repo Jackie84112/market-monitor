@@ -74,6 +74,8 @@
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;}
   .seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--ink);padding:5px 16px;cursor:pointer;}
   .seg button.on{background:var(--ink);color:#fff;}
+  .seg[data-mode] button[data-m=def].on{background:#C0504D;}
+  .seg[data-mode] button[data-m=off].on{background:#2E8B57;}
   /* 指數位置（2026-11-20 自大盤監控首頁搬來）：樣式限定在 #ipos，避免與下方 ETF 卡片的 .rt 等衝突 */
   /* 每檔 ETF 識別色（2026-11-20）：卡片頂端色帶＋標題色條，指數位置對應列加同色小點；避開紅綠（站內代表漲跌） */
   section.etf{border-top:4px solid var(--ec);}
