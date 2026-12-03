@@ -151,7 +151,7 @@
   <div id="cards" style="display:contents"></div>
 </div>
 <div id="tip"></div>
-<script src="retrace.js?v=20261203g"></script>
+<script src="retrace.js?v=20261203h"></script>
 <script>
 const $ = id => document.getElementById(id);
 const fmt = (v, d = 2) => v == null ? "—" : Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -172,7 +172,7 @@ const DROP = {etf_0050: [{v: 95.7, name: "11/24"}, {v: 92.7, name: "92.7"}, {v: 
 const OFF = {etf_0050: [{v: 97.7, name: "11/30"}, {v: 100.95, name: "11/12"}, {v: 104.2, name: "10/30"}],
   etf_soxx: [{v: 137.91, name: "11/30"}, {v: 154.99, name: "11/12"}, {v: 145.9, name: "10/30"}],
   etf_qqq: [{v: 661, name: "11/30"}, {v: 685, name: "11/12"}, {v: 670, name: "10/30"}]};
-Object.values(OFF).forEach(a => a.forEach(o => { o.c = "#A8DDB9"; o.tc = "#2E8B57"; }));
+Object.values(OFF).forEach(a => a.forEach(o => { o.c = "#7FCB9B"; o.tc = "#2E8B57"; }));
 const MODE = {};   // 每檔各自記住：def 防禦 / off 進攻 / 無
 const dd = i => { const m = MODE[i]; (drawRetrace.drop = drawRetrace.drop || {})["rc" + i] = !!m;
   return {...DATA[i], drop: m === "off" ? OFF[KEYS[i]] : DROP[KEYS[i]], dropLabel: m === "off" ? "進攻參考線（收盤價）" : null}; };
