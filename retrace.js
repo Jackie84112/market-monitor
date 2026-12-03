@@ -47,8 +47,9 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
   const ext = [...new Set(scen.flatMap(s => s.pts.map(p => p[0])).filter(d => d > lastD))].sort();
   const dIx = Object.fromEntries([...pts.map(p => p[0]), ...ext].map((d, i) => [d, i]));
   const scV = scen.flatMap(s => [...s.pts.map(p => p[1]), ...(s.band || [])]);
+  const dropOn = !!(DD.drop && drawRetrace.drop && drawRetrace.drop[el.id]), dropL = dropOn ? DD.drop : [], dropV = dropL.map(d => d.v);   // 下跌幅度參考線（選用，DD.drop=[{v,name}]；頁面放 DROP_SEG）
   const slots = Math.max(n + ext.length, 8), pw = (W - L - R) / (slots - 1);
-  const vtop = Math.max(hi, ...pts.map(p => p[1]), ...maV, ...scV), vbot = Math.min(lo, ...pts.map(p => p[1]), ...maV, ...scV), X = i => L + pw * i, Y = v => T + PH * (1 - (v - vbot) / (vtop - vbot)), pc = v => (v - lo) / span * 100;
+  const vtop = Math.max(hi, ...pts.map(p => p[1]), ...maV, ...scV, ...dropV), vbot = Math.min(lo, ...pts.map(p => p[1]), ...maV, ...scV, ...dropV), X = i => L + pw * i, Y = v => T + PH * (1 - (v - vbot) / (vtop - vbot)), pc = v => (v - lo) / span * 100;
   const vmax = vols ? Math.max(...vols) : 1, vbase = VB + VH, vbh = VH - 16, vbw = Math.min(pw * .5, 36), barH = v => Math.max(1, vbh * v / vmax);
   const fixed = sw.levels.slice(0, 3);
   const ACC = "#B04A2F", dec = DD.dec;
@@ -69,6 +70,10 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
   fixed.forEach(l => {
     g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#6B7178" stroke-width="1.2" stroke-dasharray="6 4"/>
       <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#4B5158">${l.name}　${fmt(l.v, dec)}</text>`;
+  });
+  dropL.forEach(l => {
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#86C99A" stroke-width="1.4" stroke-dasharray="6 4"/>
+      <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#3F8F5B">${l.name}　${fmt(l.v, dec)}</text>`;
   });
   // VPVR（成交量分布）：從左軸向右長的橫條；由「VPVR 範圍」開關選 10/6 起（15 分 K）或 2026 整年（日線）或關。
   // 滑鼠移到橫條上，左軸顯示該格股價、右側顯示回補水位（虛線）。資料見 pipeline/retrace.py、amd.py 的 vpvr / vpvr_daily
@@ -279,7 +284,7 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
   });
   svg.addEventListener("pointerdown", e => { const i = near(e), b_ = i < 0 ? vpHit(e) : null; if (i >= 0) show(i); else if (b_) showVp(b_); else hov.innerHTML = ""; });   // 觸控螢幕：點一下顯示
   svg.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hov.innerHTML = ""; });
-  leg.innerHTML = `<span><i style="background:var(--chart)"></i>每日收盤</span>${mas.map(m => { const last = [...m.pts].reverse().find(v => v != null); return `<span><i style="background:${m.c}"></i>${m.label}${m.n}（${m.n} 日均線）${last != null ? "最新 " + fmt(last, dec) : ""}</span>`; }).join("")}<span><i style="background:#6B7178;height:0;border-top:2px dashed #6B7178"></i>固定回補位（38.2% / 50% / 61.8%）</span><span><i style="background:${ACC};height:0;border-top:2px dashed ${ACC}"></i>滑鼠所在點的回補位</span>${vp ? `<span><i style="background:var(--chart);opacity:.4"></i>VPVR 成交量分布：${vm_ === "year" ? sw.vpYear.start.slice(0, 4) + " 整年（日線，只畫目前圖軸範圍內的量）" : `${+sw.high.date.slice(5, 7)}/${+sw.high.date.slice(8)} 起（15 分 K）`}；滑鼠移到柱上顯示股價與回補位</span>` : ""}${vols ? "<span>量柱：紅漲綠跌</span>" : ""}${mac ? '<span><i style="background:#F59E0B"></i>MACD 信號線</span><span><i style="background:var(--chart)"></i>MACD 線</span><span>MACD 柱：紅正綠負</span>' : ""}${scen.map(s => `<span><i style="background:${s.color};height:0;border-top:2px dashed ${s.color}"></i>${s.label}</span>`).join("")}${MEAS_ON ? "<span>📏 測量：按上方「測量」，點起點、終點，自動算漲跌幅＝終點 ÷ 起點 − 1（吸附每日收盤，可畫多段）；點選後按 Delete 刪除、畫到一半按 Esc 取消，重新整理全部清除</span>" : ""}`;
+  leg.innerHTML = `<span><i style="background:var(--chart)"></i>每日收盤</span>${mas.map(m => { const last = [...m.pts].reverse().find(v => v != null); return `<span><i style="background:${m.c}"></i>${m.label}${m.n}（${m.n} 日均線）${last != null ? "最新 " + fmt(last, dec) : ""}</span>`; }).join("")}<span><i style="background:#6B7178;height:0;border-top:2px dashed #6B7178"></i>固定回補位（38.2% / 50% / 61.8%）</span><span><i style="background:${ACC};height:0;border-top:2px dashed ${ACC}"></i>滑鼠所在點的回補位</span>${dropOn ? '<span><i style="height:0;border-top:2px dashed #86C99A;background:none"></i>下跌幅度參考線（' + dropL.map(d => d.name + ' ' + fmt(d.v, dec)).join(' / ') + '）</span>' : ""}${vp ? `<span><i style="background:var(--chart);opacity:.4"></i>VPVR 成交量分布：${vm_ === "year" ? sw.vpYear.start.slice(0, 4) + " 整年（日線，只畫目前圖軸範圍內的量）" : `${+sw.high.date.slice(5, 7)}/${+sw.high.date.slice(8)} 起（15 分 K）`}；滑鼠移到柱上顯示股價與回補位</span>` : ""}${vols ? "<span>量柱：紅漲綠跌</span>" : ""}${mac ? '<span><i style="background:#F59E0B"></i>MACD 信號線</span><span><i style="background:var(--chart)"></i>MACD 線</span><span>MACD 柱：紅正綠負</span>' : ""}${scen.map(s => `<span><i style="background:${s.color};height:0;border-top:2px dashed ${s.color}"></i>${s.label}</span>`).join("")}${MEAS_ON ? "<span>📏 測量：按上方「測量」，點起點、終點，自動算漲跌幅＝終點 ÷ 起點 − 1（吸附每日收盤，可畫多段）；點選後按 Delete 刪除、畫到一半按 Esc 取消，重新整理全部清除</span>" : ""}`;
 }
 
 // VPVR 範圍開關（格式同 amd.html）：高點日起（預設 10/6，可傳 from）／2026 整年／關；每張圖各自記住選擇
@@ -290,6 +295,17 @@ function bindVpSeg(redraw) {
     (drawRetrace.vpm = drawRetrace.vpm || {})[seg.dataset.vp] = m;
     seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.m === m));
     redraw(seg.dataset.vp);
+  });
+}
+
+// 下跌幅度開關：三條淡綠虛線參考價（資料 DD.drop），預設關，每張圖各自記住
+const DROP_SEG = id => `<div class="ctl"><span style="font-size:13px;color:var(--muted)">下跌幅度</span><div class="seg" data-drop="${id}"><button type="button" aria-pressed="false">顯示</button></div></div>`;
+function bindDropSeg(redraw) {
+  document.querySelectorAll(".seg[data-drop]").forEach(seg => seg.onclick = e => {
+    const b = e.target.closest && e.target.closest("button"); if (!b) return;
+    const m = (drawRetrace.drop = drawRetrace.drop || {}); m[seg.dataset.drop] = !m[seg.dataset.drop];
+    b.classList.toggle("on", m[seg.dataset.drop]); b.setAttribute("aria-pressed", m[seg.dataset.drop]);
+    redraw(seg.dataset.drop);
   });
 }
 
