@@ -73,7 +73,7 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
       <text x="${W - R + 6}" y="${Y(l.v) + 3.5}" font-size="10.5" fill="#4B5158">${l.name}　${fmt(l.v, dec)}</text>`;
   });
   dropL.forEach(l => {
-    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" class="dropl" stroke="${l.c || "#F2A0A0"}" stroke-width="1.4" stroke-dasharray="6 4"/>
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" class="dropl" stroke="${l.c || "#F2A0A0"}" stroke-width="3" stroke-dasharray="6 4"/>
       <text x="${L - 6}" y="${Y(l.v) + 3.5}" font-size="10.5" font-weight="600" fill="${l.tc || "#C0504D"}" text-anchor="end" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(l.v, dec)}</text>`;
   });
   // VPVR（成交量分布）：從左軸向右長的橫條；由「VPVR 範圍」開關選 10/6 起（15 分 K）或 2026 整年（日線）或關。
@@ -255,12 +255,7 @@ function drawRetrace(el = $("rchart"), data = null, leg = $("rlegend")) {
       <text x="${L + vpW(b) + 6}" y="${y - 4}" font-size="11" fill="#4B5158" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${fmt(b[2], 1)} 百萬股</text>`;
   };
   // 下跌幅度虛線：滑鼠距離 5px 內就加粗（透明遮罩蓋在上面，CSS :hover 吃不到，改用座標判斷）
-  const dropEls = [...svg.querySelectorAll(".dropl")];
-  const dropHov = e => { if (!dropEls.length) return; const y = e.clientY - svg.getBoundingClientRect().top;
-    dropEls.forEach(ln => ln.setAttribute("stroke-width", Math.abs(y - +ln.getAttribute("y1")) <= 5 ? 3 : 1.4)); };
-  svg.addEventListener("pointerleave", () => dropEls.forEach(ln => ln.setAttribute("stroke-width", 1.4)));
   svg.addEventListener("pointermove", e => {
-    dropHov(e);
     if (ms.mode) {   // 測量模式：吸附到最近一天的收盤，選好起點後即時預覽
       svg.style.cursor = "crosshair";
       const i = snapI(e);
