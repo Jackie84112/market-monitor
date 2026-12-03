@@ -197,6 +197,13 @@ Promise.all([...KEYS.map(k => fetch("data/" + k + ".json", {cache: "no-store"}).
   bindWinSeg(id => redraw(+id.slice(2)));
   bindMaSeg(id => redraw(+id.slice(2)));
   bindDropSeg(id => redraw(+id.slice(2)));
+  // 預設：時間範圍 3 個月、下跌幅度開啟（有設定的 ETF）；再點一次仍可取消
+  DATA.forEach((d, i) => { const id = "rc" + i;
+    (drawRetrace.win = drawRetrace.win || {})[id] = {mode: "3m"};
+    document.querySelectorAll(`.seg[data-win="${id}"] button`).forEach(b => b.classList.toggle("on", b.dataset.w === "3m"));
+    if (DROP[KEYS[i]]) { (drawRetrace.drop = drawRetrace.drop || {})[id] = true;
+      const b = document.querySelector(`.seg[data-drop="${id}"] button`); if (b) { b.classList.add("on"); b.setAttribute("aria-pressed", true); } }
+  });
   document.querySelectorAll(".seg[data-sc]").forEach(seg => seg.onclick = () => { const i = +seg.dataset.sc, b = seg.querySelector("button");
     SON[i] = !SON[i]; b.classList.toggle("on", SON[i]); b.setAttribute("aria-pressed", SON[i]); redraw(i); });
   draw();
